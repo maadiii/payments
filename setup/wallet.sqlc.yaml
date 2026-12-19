@@ -1,0 +1,31 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: 
+      - migrations/wallet
+      - migrations/auth
+    queries: 
+      - ../internal/infrastructures/persistency/wallet.accounts.sql
+      - ../internal/infrastructures/persistency/wallet.ledger.sql
+      - ../internal/infrastructures/persistency/auth.sql
+    gen:
+      go:
+        package: db
+        out: ../internal/infrastructures/persistency/db
+        sql_package: pgx/v5
+        emit_interface: true
+        overrides:
+          - db_type: uuid
+            nullable: true
+            go_type: 
+              type: string
+              pointer: true
+          - db_type: uuid
+            nullable: false
+            go_type: string
+          - db_type: entry_direction
+            go_type: string
+          - db_type: account_kind
+            go_type: string
+          - db_type: timestamptz
+            go_type: time.Time

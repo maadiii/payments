@@ -1,0 +1,12 @@
+# buf's configuration: where our contracts live, and the rules they follow.
+version: v2
+modules:
+  - path: proto
+deps:
+  - buf.build/bufbuild/protovalidate
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE

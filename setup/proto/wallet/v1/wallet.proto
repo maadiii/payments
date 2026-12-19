@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+// Version 1 of the wallet's API. A breaking change means a new package,
+// wallet.v2, served next to this one until every client has moved.
+package wallet.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+service WalletService {
+  rpc GetWallet(GetWalletRequest) returns (GetWalletResponse);
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+  rpc Transfer(TransferRequest) returns (TransferResponse);
+}
+
+message Money {
+  int64 amount_minor = 1 [(buf.validate.field).int64.gt = 0];
+  string currency = 2 [(buf.validate.field).string = {
+    len: 3
+    pattern: "^[A-Z]{3}$"
+  }];
+}
+
+message Wallet {
+  string id = 1;
+  string owner_id = 2;
+  string currency = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message GetWalletRequest {
+  string wallet_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetWalletResponse {
+  Wallet wallet = 1;
+}
+
+message GetBalanceRequest {
+  string wallet_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetBalanceResponse {
+  Money money = 1;
+}
+
+message TransferRequest {
+  string idempotency_key = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  string from_wallet_id = 2 [(buf.validate.field).string.uuid = true];
+  string to_wallet_id = 3 [(buf.validate.field).string.uuid = true];
+  Money amount = 4 [(buf.validate.field).required = true];
+
+  option (buf.validate.message).cel = {
+    id: "transfer.different_wallets"
+    message: "from_wallet_id and to_wallet_id must differ"
+    expression: "this.from_wallet_id != this.to_wallet_id"
+  };
+}
+
+message TransferResponse {
+  string transaction_id = 1;
+  string from_wallet_id = 2;
+  string to_wallet_id = 3;
+  Money amount = 4;
+  google.protobuf.Timestamp create_time = 5;
+}

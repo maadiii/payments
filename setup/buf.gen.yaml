@@ -1,0 +1,16 @@
+# What buf generate makes from out .proto files, and where it puts it.
+version: v2
+# Delete gen/ first, so the code of a removed .proto file goes too.
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/maadiii/payments/internal/infrastructures/grpcx/pb
+plugins:
+  - local: protoc-gen-go
+    out: internal/infrastructures/grpcx/pb
+    opt: paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: internal/infrastructures/grpcx/pb
+    opt: paths=source_relative
