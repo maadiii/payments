@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"github.com/maadiii/payments/internal/apps/port"
+	"github.com/maadiii/payments/internal/applications/port"
 	"github.com/maadiii/payments/internal/domains/wallet"
 )
 

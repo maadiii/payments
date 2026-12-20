@@ -10,7 +10,7 @@ require (
 	github.com/hertz-contrib/cors v0.1.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/maadiii/gojwt v1.1.0
-	github.com/maadiii/hexa v1.21.3
+	github.com/maadiii/hexa v1.21.4
 	go.uber.org/fx v1.24.0
 	go.uber.org/zap v1.28.0
 	google.golang.org/grpc v1.86.0

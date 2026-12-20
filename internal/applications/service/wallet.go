@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/maadiii/hexa"
-	"github.com/maadiii/payments/internal/apps/port"
+	"github.com/maadiii/payments/internal/applications/port"
 	"github.com/maadiii/payments/internal/domains/wallet"
 	"github.com/maadiii/payments/internal/infrastructures/util"
 )
@@ -13,28 +13,45 @@ import (
 var _ port.WalletService = (*walletService)(nil)
 
 type walletService struct {
-	repo      port.WalletRepo
-	tx        hexa.Transactor
-	idemStore hexa.IdempotencyStore
-	newID     IDGeneratorFn
-	now       ClockFn
+	repo  port.WalletRepo
+	newID IDGeneratorFn
+	now   ClockFn
+
+	// @Transactional
+	// @Idempotent
+	deposit func(context.Context, port.Deposit) (port.DepositRs, error)
+
+	// @Transactional
+	// @Idempotent
+	transfer func(context.Context, port.Transfer) (port.TransferRs, error)
 }
 
 func NewWalletService(
-	repo port.WalletRepo, tx hexa.Transactor, idemStore hexa.IdempotencyStore,
-	idGenerator IDGeneratorFn, clock ClockFn,
+	repo port.WalletRepo,
+	idGenerator IDGeneratorFn,
+	clock ClockFn,
+	transactor hexa.Transactor,
+	idemStore hexa.IdempotencyStore,
 ) *walletService {
-	return &walletService{repo, tx, idemStore, idGenerator, clock}
+	s := &walletService{repo: repo, newID: idGenerator, now: clock}
+
+	s.deposit = hexa.Idempotent(s.doDeposit)(idemStore, idempotentCallerFn, "wallet.deposit")
+	s.deposit = hexa.Transactional(s.deposit)(transactor)
+
+	s.transfer = hexa.Idempotent(s.doTransfer)(idemStore, idempotentCallerFn, "wallet.transfer")
+	s.transfer = hexa.Transactional(s.transfer)(transactor, hexa.Serializable())
+
+	return s
 }
 
 // Get implements [port.WalletService].
 func (s *walletService) Get(ctx context.Context, qry port.GetWallet) (wallet.Account, error) {
-	return s.getAccount(ctx, qry.AccountID, qry.ActorID)
+	return s.get(ctx, qry.AccountID, qry.ActorID)
 }
 
 // Balance implements [port.WalletService].
 func (s *walletService) Balance(ctx context.Context, qry port.Balance) (wallet.Balance, error) {
-	_, err := s.getAccount(ctx, qry.AccountID, qry.ActorID)
+	_, err := s.get(ctx, qry.AccountID, qry.ActorID)
 	if err != nil {
 		return wallet.Balance{}, err
 	}
@@ -44,7 +61,7 @@ func (s *walletService) Balance(ctx context.Context, qry port.Balance) (wallet.B
 
 // Entries implements [port.WalletService].
 func (s *walletService) Entries(ctx context.Context, qry port.Entries) (port.EntryPage, error) {
-	if _, err := s.getAccount(ctx, qry.AccountID, qry.ActorID); err != nil {
+	if _, err := s.get(ctx, qry.AccountID, qry.ActorID); err != nil {
 		return port.EntryPage{}, err
 	}
 
@@ -70,21 +87,15 @@ func (s *walletService) OpenWallet(ctx context.Context, cmd port.OpenWallet) (wa
 
 // Deposit implements [port.WalletService].
 func (s *walletService) Deposit(ctx context.Context, cmd port.Deposit) (port.DepositRs, error) {
-	deposit := hexa.Idempotent(s.deposit)(s.idemStore, idempotentCallerFn, "wallet.deposit")
-	deposit = hexa.Transactional(deposit)(s.tx)
-
-	return deposit(ctx, cmd)
+	return s.deposit(ctx, cmd)
 }
 
 // Transfer implements [port.WalletService].
 func (s *walletService) Transfer(ctx context.Context, cmd port.Transfer) (port.TransferRs, error) {
-	transfer := hexa.Idempotent(s.transfer)(s.idemStore, idempotentCallerFn, "wallet.transfer")
-	transfer = hexa.Transactional(transfer)(s.tx)
-
-	return transfer(ctx, cmd)
+	return s.transfer(ctx, cmd)
 }
 
-func (s *walletService) getAccount(ctx context.Context, accountId string, actorId string) (wallet.Account, error) {
+func (s *walletService) get(ctx context.Context, accountId string, actorId string) (wallet.Account, error) {
 	account, err := s.repo.Get(ctx, accountId)
 	if err != nil {
 		return wallet.Account{}, err
@@ -97,13 +108,13 @@ func (s *walletService) getAccount(ctx context.Context, accountId string, actorI
 	return account, nil
 }
 
-func (s *walletService) deposit(ctx context.Context, cmd port.Deposit) (port.DepositRs, error) {
+func (s *walletService) doDeposit(ctx context.Context, cmd port.Deposit) (port.DepositRs, error) {
 	amount, err := wallet.NewMoney(cmd.Amount, wallet.Currency(cmd.Currency))
 	if err != nil {
 		return port.DepositRs{}, err
 	}
 
-	acc, err := s.getAccount(ctx, cmd.AccountID, cmd.ActorID)
+	acc, err := s.get(ctx, cmd.AccountID, cmd.ActorID)
 	if err != nil {
 		return port.DepositRs{}, err
 	}
@@ -130,7 +141,7 @@ func (s *walletService) deposit(ctx context.Context, cmd port.Deposit) (port.Dep
 	}, nil
 }
 
-func (s *walletService) transfer(ctx context.Context, cmd port.Transfer) (port.TransferRs, error) {
+func (s *walletService) doTransfer(ctx context.Context, cmd port.Transfer) (port.TransferRs, error) {
 	amount, err := wallet.NewMoney(cmd.Amount, wallet.Currency(cmd.Currency))
 	if err != nil {
 		return port.TransferRs{}, err

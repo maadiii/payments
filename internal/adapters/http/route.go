@@ -7,7 +7,7 @@ import (
 	"github.com/maadiii/gojwt"
 	"github.com/maadiii/hexa/hertz"
 	"github.com/maadiii/payments/internal/adapters/http/dto"
-	"github.com/maadiii/payments/internal/apps/port"
+	"github.com/maadiii/payments/internal/applications/port"
 	"github.com/maadiii/payments/internal/infrastructures/httpx"
 	"github.com/maadiii/payments/internal/infrastructures/util"
 )

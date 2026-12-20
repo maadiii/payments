@@ -6,7 +6,7 @@ import (
 	"github.com/maadiii/gojwt"
 	"github.com/maadiii/hexa"
 	"github.com/maadiii/hexa/errors"
-	"github.com/maadiii/payments/internal/apps/port"
+	"github.com/maadiii/payments/internal/applications/port"
 	"github.com/maadiii/payments/internal/domains/auth"
 )
 
@@ -18,7 +18,7 @@ type authService struct {
 	pass *hexa.Password
 }
 
-func NewService(repo port.AuthRepo, jwt *gojwt.JwtPublic, pass *hexa.Password) *authService {
+func NewAuthService(repo port.AuthRepo, jwt *gojwt.JwtPublic, pass *hexa.Password) *authService {
 	return &authService{repo, jwt, pass}
 }
 

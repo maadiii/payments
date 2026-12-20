@@ -4,8 +4,9 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/maadiii/hexa"
 	"github.com/maadiii/hexa/errors"
-	"github.com/maadiii/payments/internal/apps/port"
+	"github.com/maadiii/payments/internal/applications/port"
 	"github.com/maadiii/payments/internal/domains/wallet"
 	"github.com/maadiii/payments/internal/infrastructures/persistency/db"
 	"github.com/maadiii/payments/internal/infrastructures/util"
@@ -17,8 +18,8 @@ type walletRepo struct {
 	q db.Querier
 }
 
-func NewWalletRepo(q db.Querier) *walletRepo {
-	return &walletRepo{q}
+func NewWalletRepo(dbtx hexa.DBTX) *walletRepo {
+	return &walletRepo{db.New(dbtx)}
 }
 
 // Balance implements [port.AuthRepo].

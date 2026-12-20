@@ -5,7 +5,7 @@ package mapper
 
 import (
 	dto "github.com/maadiii/payments/internal/adapters/http/dto"
-	port "github.com/maadiii/payments/internal/apps/port"
+	port "github.com/maadiii/payments/internal/applications/port"
 	auth "github.com/maadiii/payments/internal/domains/auth"
 	wallet "github.com/maadiii/payments/internal/domains/wallet"
 )
@@ -118,7 +118,7 @@ func (c *Me) FromDomain(source auth.User) dto.User {
 }
 func (c *Me) ToDomain(source dto.Me) port.Me {
 	var portMe port.Me
-	_ = source
+	portMe.UserID = source.UserID
 	return portMe
 }
 

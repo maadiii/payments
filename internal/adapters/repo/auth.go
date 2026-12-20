@@ -4,25 +4,26 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/maadiii/hexa"
 	"github.com/maadiii/hexa/errors"
-	"github.com/maadiii/payments/internal/apps/port"
+	"github.com/maadiii/payments/internal/applications/port"
 	"github.com/maadiii/payments/internal/domains/auth"
 	"github.com/maadiii/payments/internal/infrastructures/persistency"
 	"github.com/maadiii/payments/internal/infrastructures/persistency/db"
 )
 
-var _ port.AuthRepo = (*repo)(nil)
+var _ port.AuthRepo = (*authRepo)(nil)
 
-type repo struct {
+type authRepo struct {
 	q db.Querier
 }
 
-func NewRepo(q db.Querier) *repo {
-	return &repo{q}
+func NewAuthRepo(dbtx hexa.DBTX) *authRepo {
+	return &authRepo{db.New(dbtx)}
 }
 
 // CreateUser implements [port.AuthRepo].
-func (a *repo) CreateUser(ctx context.Context, email string, hashedPassword string) (auth.User, error) {
+func (a *authRepo) CreateUser(ctx context.Context, email string, hashedPassword string) (auth.User, error) {
 	user, err := a.q.CreateUser(ctx, db.CreateUserParams{
 		Email:        email,
 		PasswordHash: hashedPassword,
@@ -39,7 +40,7 @@ func (a *repo) CreateUser(ctx context.Context, email string, hashedPassword stri
 }
 
 // UserByEmail implements [port.AuthRepo].
-func (a *repo) UserByEmail(ctx context.Context, email string) (auth.User, error) {
+func (a *authRepo) UserByEmail(ctx context.Context, email string) (auth.User, error) {
 	u, err := a.q.GetUser(ctx, email)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return auth.User{}, errors.NotFound("email")
@@ -59,7 +60,7 @@ func (a *repo) UserByEmail(ctx context.Context, email string) (auth.User, error)
 }
 
 // UserByID implements [port.AuthRepo].
-func (a *repo) UserByID(ctx context.Context, id string) (auth.User, error) {
+func (a *authRepo) UserByID(ctx context.Context, id string) (auth.User, error) {
 	u, err := a.q.GetUser(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return auth.User{}, errors.NotFound("user id")
